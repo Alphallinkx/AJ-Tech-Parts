@@ -1,0 +1,54 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "strict": true,
+    "allowJs": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "resolveJsonModule": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "@payload-config": [
+        "./src/payload.config.ts"
+      ]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    ".next-navigation-final/types/**/*.ts",
+    ".next-navigation-final/dev/types/**/*.ts",
+    ".next-board-dev/types/**/*.ts",
+    ".next-board-dev/dev/types/**/*.ts",
+    ".next-cms/types/**/*.ts",
+    ".next-cms/dev/types/**/*.ts",
+    ".next-spacing-release/types/**/*.ts",
+    ".next-spacing-release/dev/types/**/*.ts",
+    ".next-spacing-final/types/**/*.ts",
+    ".next-spacing-final/dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

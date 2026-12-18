@@ -1,0 +1,370 @@
+'use client'
+
+import { useEffect, useRef } from 'react'
+import { submitInquiry, submitRFQ } from '@/lib/actions'
+import type { BoardName } from './templates'
+
+type ProductInteraction = {
+  name: string
+  part: string
+  whatsapp: string
+  model: string
+}
+type Input = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+
+function changeQuery(changes: Record<string, string>) {
+  const url = new URL(location.href)
+  for (const [field, value] of Object.entries(changes)) {
+    if (value) url.searchParams.set(field, value)
+    else url.searchParams.delete(field)
+  }
+  location.assign(url)
+}
+function selectTab(clicked: HTMLElement) {
+  const tablist = clicked.closest('[role="tablist"], fieldset')
+  if (!tablist) return
+  const attribute = clicked.hasAttribute('aria-selected')
+    ? 'aria-selected'
+    : 'aria-pressed'
+  const active = tablist.querySelector<HTMLElement>(
+    '[' + attribute + '="true"]',
+  )
+  if (active && active !== clicked) {
+    const activeStyle = active.style.cssText
+    active.style.cssText = clicked.style.cssText
+    clicked.style.cssText = activeStyle
+    active.setAttribute(attribute, 'false')
+  }
+  clicked.setAttribute(attribute, 'true')
+}
+function field(root: HTMLElement, id: string) {
+  return root.querySelector<Input>('#' + id)?.value.trim() || ''
+}
+function attachments(root: HTMLElement, id: string, form: FormData) {
+  const files = root.querySelector<HTMLInputElement>('#' + id)?.files
+  if (files) for (const file of files) form.append('files', file)
+}
+function repairRows(root: HTMLElement) {
+  const rows = [
+    ...root.querySelectorAll<HTMLTableRowElement>(
+      'tbody tr:has([data-dc-action=remove])',
+    ),
+  ]
+  rows.forEach((row, index) => {
+    if (row.cells[0]) row.cells[0].textContent = String(index + 1)
+    row.querySelectorAll<HTMLElement>('[aria-label]').forEach((element) => {
+      const label = element.getAttribute('aria-label')
+      if (label)
+        element.setAttribute(
+          'aria-label',
+          label.replace(/\d+$/, String(index + 1)),
+        )
+    })
+  })
+  const count = root.querySelector('.dc-row-count')
+  if (count) count.textContent = String(rows.length)
+}
+
+export function BoardControls({
+  name,
+  html,
+  product,
+}: {
+  name: BoardName
+  html: string
+  product?: ProductInteraction
+}) {
+  const container = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const root = container.current
+    if (!root) return
+    const stamp = Date.now()
+    let model = product?.model || ''
+    let qty = 1
+    let inquiry = 'Price quote'
+    const surface = root.querySelector<HTMLElement>('[data-dc-form]')
+    const success = root.querySelector<HTMLElement>('[data-dc-success]')
+    const status = document.createElement('p')
+    status.className = 'dc-status'
+    status.setAttribute('role', 'alert')
+    status.hidden = true
+    surface?.append(status)
+
+    function updateProduct() {
+      if (!product || !root) return
+      const machine = model === 'Not sure' ? 'my JCB (model to confirm)' : model
+      const message = `Hi AJ Tech Parts, I need ${qty} × ${product.name} (Part No. ${product.part}) for ${machine}. Please share price and availability.`
+      const echo = root.querySelector('[data-dc-message]')
+      if (echo) echo.textContent = message
+      const counter = root.querySelector('[data-dc-qty]')
+      if (counter) counter.textContent = String(qty)
+      const link = root.querySelector<HTMLAnchorElement>('[data-dc-whatsapp]')
+      const digits = product.whatsapp.replace(/\D/g, '')
+      if (link && /^[1-9]\d{6,14}$/.test(digits))
+        link.href =
+          'https://wa.me/' + digits + '?text=' + encodeURIComponent(message)
+      const quote = root.querySelector<HTMLAnchorElement>(
+        'a[href^="/rfq?part="]',
+      )
+      if (quote)
+        quote.href =
+          '/rfq?' +
+          new URLSearchParams({
+            part: product.part,
+            qty: String(qty),
+            machine: model === 'Not sure' ? '' : model,
+          })
+    }
+    if (name === 'Rfq') {
+      const preferred = new URLSearchParams(location.search)
+        .get('machine')
+        ?.slice(0, 100)
+      const select = root.querySelector<HTMLSelectElement>(
+        'select[aria-label="Machine row 1"]',
+      )
+      if (preferred && select) {
+        if (![...select.options].some((option) => option.value === preferred)) {
+          select.add(new Option(preferred, preferred))
+        }
+        select.value = preferred
+      }
+    }
+    updateProduct()
+
+    async function send(button: HTMLButtonElement) {
+      if (!root || !surface) return
+      button.disabled = true
+      status.hidden = true
+      const form = new FormData()
+      form.set('stamp', String(stamp))
+      let result
+      try {
+        if (name === 'Contact') {
+          const msg = field(root, 'c-msg')
+          const phone = field(root, 'c-phone')
+          if (!phone || !msg) throw Error('Enter a phone number and message.')
+          const machine = field(root, 'c-model')
+          const subject =
+            inquiry === 'Bulk / workshop order'
+              ? 'Bulk order'
+              : inquiry === 'Other'
+                ? 'Other'
+                : 'Product inquiry'
+          const reply = root
+            .querySelector<HTMLInputElement>('input[name="reply"]:checked')
+            ?.closest('label')
+            ?.textContent?.trim()
+          const message = [
+            msg,
+            field(root, 'c-pn') && 'Part number: ' + field(root, 'c-pn'),
+            machine !== 'Select machine' && machine,
+            reply && 'Preferred reply: ' + reply,
+          ]
+            .filter(Boolean)
+            .join('\n')
+          for (const [key, value] of Object.entries({
+            fullName: field(root, 'c-name'),
+            company: field(root, 'c-city'),
+            email: field(root, 'c-email'),
+            whatsapp: phone,
+            subject,
+            message,
+          }))
+            form.set(key, value)
+          attachments(root, 'c-file', form)
+          result = await submitInquiry(form)
+        } else {
+          const rows = [
+            ...root.querySelectorAll<HTMLTableRowElement>(
+              'tbody tr:has([data-dc-action=remove])',
+            ),
+          ]
+          const entries = rows
+            .map((row) => {
+              const partNumber =
+                row.querySelector<HTMLInputElement>('input')?.value.trim() || ''
+              const description =
+                row
+                  .querySelector<HTMLInputElement>('td:nth-child(3) input')
+                  ?.value.trim() || ''
+              const machine = row.querySelector('select')?.value || ''
+              const quantity = Number(
+                row.querySelector<HTMLInputElement>('input[type=number]')
+                  ?.value || '1',
+              )
+              return {
+                partNumber,
+                quantity,
+                notes: description
+                  ? [description, machine].filter(Boolean).join(' — ')
+                  : partNumber
+                    ? machine
+                    : '',
+              }
+            })
+            .filter((item) => item.partNumber || item.notes)
+          const delivery = field(root, 'r-ship')
+          form.set(
+            'fields',
+            JSON.stringify({
+              fullName: field(root, 'r-name'),
+              company: field(root, 'r-co'),
+              businessType: 'Workshop',
+              email: field(root, 'r-em'),
+              whatsapp: field(root, 'r-ph'),
+              country: field(root, 'r-city'),
+              brand: '',
+              machine: '',
+              parts: entries.length
+                ? entries
+                : [{ partNumber: '', quantity: 1, notes: '' }],
+              shipping: delivery === 'Air / sea export' ? 'Sea LCL' : delivery,
+              urgency: 'Planning',
+              port: '',
+              notes: field(root, 'r-notes'),
+            }),
+          )
+          attachments(root, 'r-file', form)
+          result = await submitRFQ(form)
+        }
+        if (!result.success) throw Error(result.error || 'Please try again.')
+        if (result.reference) {
+          const receipt = success?.querySelector('p b')
+          if (receipt) receipt.textContent = result.reference
+        }
+        surface.hidden = true
+        if (success) {
+          success.hidden = false
+          const heading = success.querySelector('h2')
+          heading?.setAttribute('tabindex', '-1')
+          heading?.focus()
+        }
+      } catch (error) {
+        status.textContent =
+          error instanceof Error
+            ? error.message
+            : 'We could not save your request.'
+        status.hidden = false
+      } finally {
+        button.disabled = false
+      }
+    }
+
+    function click(event: MouseEvent) {
+      if (!root || !(event.target instanceof Element)) return
+      const control = event.target.closest<HTMLElement>('[data-dc-action]')
+      if (!control) return
+      const action = control.dataset.dcAction || ''
+      if (!action) return
+      event.preventDefault()
+      if (action.startsWith('query:')) {
+        const [, parameter, ...rest] = action.split(':')
+        const value = rest.join(':')
+        if (parameter === 'home') {
+          selectTab(control)
+          const pattern: Record<string, RegExp> = {
+            Hydraulics: /hydraulic/i,
+            'Seal Kits': /seal/i,
+            'Pins & Bushes': /pin|bush/i,
+            Cabin: /cabin/i,
+          }
+          const category =
+            pattern[value] || new RegExp(value.replace(/[^\w ]/g, ''), 'i')
+          let shown = 0
+          root
+            .querySelectorAll<HTMLElement>('[data-part-category]')
+            .forEach((card) => {
+              card.hidden =
+                value !== 'All' &&
+                !category.test(card.dataset.partCategory || '')
+              if (!card.hidden) shown++
+            })
+          const empty = root.querySelector<HTMLElement>(
+            '#products .dc-home-empty',
+          )
+          if (empty) empty.hidden = shown > 0
+        } else if (parameter === 'inquiry') {
+          inquiry = value
+          selectTab(control)
+        } else changeQuery({ [parameter]: value === 'all' ? '' : value })
+      } else if (action.startsWith('model:')) {
+        model = action.slice(6)
+        selectTab(control)
+        updateProduct()
+      } else if (action === 'increment' || action === 'decrement') {
+        qty = Math.min(99, Math.max(1, qty + (action === 'increment' ? 1 : -1)))
+        updateProduct()
+      } else if (action.startsWith('photo:')) {
+        const main = root.querySelector<HTMLImageElement>(
+          '[data-picture-slot] img',
+        )
+        if (main) main.src = action.slice(6)
+      } else if (action === 'add') {
+        const table = root.querySelector('.bom tbody')
+        const source = table?.querySelector('tr')
+        if (table && source && table.children.length < 30) {
+          const clone = source.cloneNode(true) as HTMLElement
+          clone
+            .querySelectorAll('input')
+            .forEach(
+              (input) => (input.value = input.type === 'number' ? '1' : ''),
+            )
+          table.append(clone)
+          repairRows(root)
+          clone.querySelector('input')?.focus()
+        }
+      } else if (action === 'remove') {
+        const row = control.closest('tr')
+        if (row?.parentElement && row.parentElement.children.length > 1) {
+          row.remove()
+          repairRows(root)
+        }
+      } else if (action === 'submit' && control instanceof HTMLButtonElement)
+        void send(control)
+      else if (action === 'reset') location.reload()
+      else if (action === 'more')
+        changeQuery({
+          limit: String(
+            (Number(new URLSearchParams(location.search).get('limit')) || 8) +
+              8,
+          ),
+        })
+    }
+    function change(event: Event) {
+      const input = event.target
+      if (!(
+        input instanceof HTMLInputElement || input instanceof HTMLSelectElement
+      ))
+        return
+      if (input.id === 'sort') input.form?.requestSubmit()
+      if (input.id === 'ss')
+        changeQuery({ sort: input.value, page: '', limit: '' })
+    }
+    function keydown(event: KeyboardEvent) {
+      if (
+        ['Enter', ' '].includes(event.key) &&
+        event.target instanceof HTMLElement &&
+        event.target.getAttribute('role') === 'button'
+      ) {
+        event.preventDefault()
+        event.target.click()
+      }
+    }
+    root.addEventListener('click', click)
+    root.addEventListener('change', change)
+    root.addEventListener('keydown', keydown)
+    return () => {
+      root.removeEventListener('click', click)
+      root.removeEventListener('change', change)
+      root.removeEventListener('keydown', keydown)
+      status.remove()
+    }
+  }, [html, name, product])
+  return (
+    <div
+      className="dc-surface"
+      ref={container}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  )
+}

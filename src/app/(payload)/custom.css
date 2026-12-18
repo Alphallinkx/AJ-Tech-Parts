@@ -1,0 +1,15 @@
+:root {
+  --theme-success-500: #e10600;
+}
+.aj-admin-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1.25rem 0;
+}
+
+.aj-cms-setup {
+  max-width: 36rem;
+  margin: min(12vh, 6rem) auto;
+  padding-inline: 1.25rem;
+}
