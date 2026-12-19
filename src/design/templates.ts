@@ -122,6 +122,14 @@ function render(nodes: Node[], context: Context): string {
           })),
         })
           .replace('<div ', '<div class="dc-site-header" ')
+          .replace(/<a href="Search.dc.html"[^>]*>[\s\S]*?<\/a>/, '')
+          .replace(
+            /(<a href="Main.dc.html"[^>]*>[\s\S]*?<\/a>)/,
+            '$1<form class="dc-header-search" action="/search" method="get" role="search" aria-label="Search parts catalog">' +
+              '<label class="sr" for="header-part-search">Search part number or name</label>' +
+              '<input id="header-part-search" name="q" type="search" placeholder="Search part no. or name" maxlength="120" required>' +
+              '<button type="submit">Search</button></form>',
+          )
           .replace(
             'href="Rfq.dc.html"',
             'href="Rfq.dc.html" class="dc-desktop-quote"' + quoteCurrent,
@@ -170,21 +178,19 @@ function render(nodes: Node[], context: Context): string {
             'href="Contact.dc.html"',
             'href="' + escapeHtml(item.chat) + '"',
           )
-          .replace(
-            /(<div data-picture-slot[^>]*>)[^<]*(<\/div>)/,
-            (_, start: string, end: string) =>
-              start + photo(item.image, item.name) + end,
-          )
+          .replace('Product photo', () => photo(item.image, item.name))
       }
       return ''
     })
     .join('')
 }
-export function photo(url: unknown, alt: unknown = '') {
+export function photo(url: unknown, alt: unknown = '', eager = false) {
   if (typeof url !== 'string' || !/^\/(?!\/)|^https?:\/\//.test(url))
-    return 'Product photo'
+    return 'Photo available on request'
   return (
-    '<img loading="lazy" decoding="async" class="dc-slot-image" src="' +
+    '<img loading="' +
+    (eager ? 'eager' : 'lazy') +
+    '" decoding="async" class="dc-slot-image" src="' +
     escapeHtml(url) +
     '" alt="' +
     escapeHtml(alt) +
@@ -200,6 +206,15 @@ export function boardMarkup(
     .replace(/\bonclick="/gi, 'data-dc-action="')
     .replace(/\bdefaultValue="/g, 'value="')
   const markup = render(readTemplate(transform ? transform(raw) : raw), context)
+    .replace(
+      /(<a\b[^>]*>)((?:<svg\b[^>]*>(?:(?!<\/svg>)[\s\S])*<\/svg>)?)(WhatsApp Price|Specs &amp; Details)<\/a>/g,
+      (_, anchor: string, icon: string, label: string) =>
+        anchor.replace('<a', '<a data-dc-card-action') +
+        icon +
+        '<span>' +
+        label +
+        '</span></a>',
+    )
     .replace(
       /<div data-picture-slot[^>]*>Hero background: warehouse or JCB machine photo<\/div>/,
       '<div class="dc-home-photo" aria-hidden="true"></div>',

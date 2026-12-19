@@ -41,6 +41,7 @@ import {
 } from '@/lib/payload'
 import { whatsapp } from '@/lib/whatsapp'
 import { normalizePart } from '@/lib/demo'
+import { guideChecklists } from '@/lib/guide-checklists'
 
 export type Query = Record<string, string | string[] | undefined>
 type Props = {
@@ -265,7 +266,14 @@ export default async function Page({ params, searchParams }: Props) {
         title={page.title}
         body={page.description}
         crumbs={crumbs}
-        image={root === 'about' ? '/images/hero.webp' : undefined}
+        image={
+          root === 'export'
+            ? undefined
+            : page.seo?.image ||
+              (root === 'export-process'
+                ? '/images/export-shipment.webp'
+                : '/images/warehouse.webp')
+        }
         visual={
           root === 'export'
             ? {
@@ -462,7 +470,17 @@ async function EntryPage({
         title={entry.name}
         body={entry.description}
         crumbs={crumbs}
-        image={model ? entry.image : undefined}
+        image={
+          entry.image ||
+          entry.seo?.image ||
+          (kind === 'export'
+            ? '/images/export-shipment.webp'
+            : kind === 'resources'
+              ? '/images/part-3.webp'
+              : model
+                ? '/images/backhoe.webp'
+                : '/images/warehouse.webp')
+        }
         actions={
           kind !== 'resources' && (
             <>
@@ -723,6 +741,19 @@ async function EntryPage({
           )}
           <div className="prose">
             <Lexical content={entry.content} />
+            {kind === 'resources' && guideChecklists[entry.slug] && (
+              <section>
+                <h2>What to include in your enquiry</h2>
+                <ol>
+                  {guideChecklists[entry.slug].map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+                <Link href="/rfq" className="button primary">
+                  Send your parts list
+                </Link>
+              </section>
+            )}
           </div>
           {kind === 'resources' && <RelatedGuides slug={entry.slug} />}
         </div>

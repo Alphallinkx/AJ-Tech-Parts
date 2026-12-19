@@ -294,7 +294,7 @@ export async function getPage(slug: string): Promise<SitePage | undefined> {
 
 export type ProductQuery = {
   q?: string
-  category?: string | number
+  category?: string | number | (string | number)[]
   machine?: string | number | number[]
   brand?: string | number | number[]
   availability?: string | string[]
@@ -329,6 +329,9 @@ export async function getProducts(filters: ProductQuery = {}) {
           ? 'partNumber'
           : 'name'
   const part = normalizePart(q || '')
+  const categoryIds = (Array.isArray(category) ? category : [category])
+    .map(Number)
+    .filter((id) => Number.isSafeInteger(id) && id > 0)
   const machineIds = (Array.isArray(machine) ? machine : [machine])
     .map(Number)
     .filter((id) => Number.isSafeInteger(id) && id > 0)
@@ -352,7 +355,7 @@ export async function getProducts(filters: ProductQuery = {}) {
           p.brands.some((m) =>
             m.name.toLowerCase().includes(q.toLowerCase()),
           )) &&
-        (!category || p.category.id === Number(category)) &&
+        (!categoryIds.length || categoryIds.includes(p.category.id)) &&
         (!brandIds.length || p.brands.some((m) => brandIds.includes(m.id))) &&
         (!machineIds.length ||
           p.compatibleMachines.some((m) => machineIds.includes(m.id))) &&
@@ -399,7 +402,7 @@ export async function getProducts(filters: ProductQuery = {}) {
       ],
     })
   }
-  if (category) and.push({ category: { equals: category } })
+  if (categoryIds.length) and.push({ category: { in: categoryIds } })
   if (machineIds.length) and.push({ compatibleMachines: { in: machineIds } })
   if (brandIds.length) and.push({ brands: { in: brandIds } })
   if (statuses.length) and.push({ availability: { in: statuses } })

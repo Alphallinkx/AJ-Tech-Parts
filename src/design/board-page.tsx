@@ -16,6 +16,7 @@ import {
 import { normalizePart } from '@/lib/demo'
 import { whatsapp } from '@/lib/whatsapp'
 import { BoardControls } from './controls'
+import { fillBoardContent } from './board-content'
 import {
   boardMarkup,
   escapeHtml,
@@ -106,17 +107,29 @@ const trust = [
   ['Secure Packing', 'Arrives ready to fit'],
 ].map(([title, sub]) => ({ title, sub }))
 const homeTabs = [
-  'All',
-  'Hydraulics',
-  'Seal Kits',
-  'Engine',
-  'Transmission',
-  'Filters',
-  'Electrical',
-  'Pins & Bushes',
-  'Hoses',
-  'Cabin',
-]
+  ['all', 'All', []],
+  ['hydraulics', 'Hydraulics', ['hydraulic-pump-drive']],
+  ['seal-kits', 'Seal Kits', ['seals-seal-kits']],
+  ['engine', 'Engine', ['engine-parts', 'gaskets']],
+  [
+    'transmission',
+    'Transmission',
+    ['transmission-gear-parts', 'transmission-pumps', 'torque-converter'],
+  ],
+  ['filters', 'Filters', ['filters']],
+  [
+    'electrical',
+    'Electrical',
+    ['electrical', 'solenoids', 'lights-lenses', 'column-switches'],
+  ],
+  ['pins-bushes', 'Pins & Bushes', ['pins', 'bushes-bearing-liners']],
+  ['hoses', 'Hoses', ['hoses']],
+  ['cabin', 'Cabin', ['cabin-parts']],
+] as const
+
+const catalogCardGrid =
+  '<div class="dc-filter-product-grid"><sc-for list="{{filterProducts}}" as="p"><dc-import name="ProductCard" item="{{p}}"></dc-import></sc-for></div>'
+
 const machineTypes = [
   ['all', 'All machines'],
   ['backhoe', 'Backhoe loaders'],
@@ -191,16 +204,17 @@ function searchForm(
   const id = searchBoard ? 'sq' : 'q'
   const select = searchBoard ? 'sm' : 'mm'
   return markup
-    .replace(/<form(?=\s|>)/, '<form action="/search"')
+    .replace(/<form(?=\s|>)/, '<form action="/search" class="dc-parts-search"')
     .replace('id="' + id + '"', 'id="' + id + '" name="q"')
     .replace(
       new RegExp('(<select id="' + select + '")(.*?>)[\\s\\S]*?<\\/select>'),
       (_, start: string, end: string) =>
+        '<div class="dc-machine-select">' +
         start +
         ' name="machine"' +
         end +
         selectOptions(machines, selected, 'All machines') +
-        '</select>',
+        '</select></div>',
     )
     .replace(
       /<a(?: class="btn")? href="Search\.dc\.html"([^>]*?)>([\s\S]*?)<\/a>/,
@@ -263,7 +277,10 @@ function replaceCards(
         .replace(/Fits [^<]+/, 'Fits ' + escapeHtml(p.fits))
         .replace(
           /(<div data-picture-slot[^>]*>)[^<]*(<\/div>)/,
-          (_, a: string, b: string) => a + photo(p.image, p.name) + b,
+          (_, opening: string, closing: string) =>
+            opening.replace('<div ', '<div class="dc-product-card-photo" ') +
+            photo(p.image, p.name) +
+            closing,
         )
     },
   )
@@ -274,7 +291,9 @@ export function boardRoute(name: BoardName) {
     const [route, query, { settings }, footerCategories, footerMachines] =
       await Promise.all([
         params,
-        ['Archive', 'Search', 'Guides', 'Machines', 'Rfq'].includes(name)
+        ['Main', 'Archive', 'Search', 'Guides', 'Machines', 'Rfq'].includes(
+          name,
+        )
           ? searchParams
           : {},
         getSite(),
@@ -313,22 +332,37 @@ export function boardRoute(name: BoardName) {
     }
     const chat = whatsapp(settings.whatsapp, settings.generalTemplate)
     let transform = (markup: string) => markup
+    let productTitleImage: string | undefined
     let productInteraction:
       | { name: string; part: string; whatsapp: string; model: string }
       | undefined
 
     if (name === 'Main') {
+      const selected =
+        homeTabs.find(([key]) => key === queryValue(query, 'home')) ||
+        homeTabs[0]
+      const categoryIds = footerCategories
+        .filter((category) =>
+          selected[2].some((slug) => slug === category.slug),
+        )
+        .map((category) => category.id)
       const [products, guides] = await Promise.all([
-        getProducts({ limit: 8 }),
+        selected[0] === 'all' || categoryIds.length
+          ? getProducts({
+              category: categoryIds,
+              limit: selected[0] === 'all' ? 12 : 8,
+            })
+          : { docs: [] },
         getEntries('guides'),
       ])
       const machines = footerMachines
       const categories = footerCategories
       context.tabs = tabs(
-        homeTabs.map((label) => [label, label]),
-        'All',
+        homeTabs.map(([key, label]) => [key, label]),
+        selected[0],
         'home',
       )
+      context.filterProducts = products.docs.map((item) => card(item, settings))
       context.trust = [...trust, ...trust]
       transform = (source) => {
         let out = searchForm(source, machines, '')
@@ -340,7 +374,13 @@ export function boardRoute(name: BoardName) {
           out,
           '<!-- 7. Fast-moving parts -->',
           '<!-- 8. Machines -->',
-          (part) => replaceCards(part, products.docs, settings),
+          (part) =>
+            part.replace(
+              /<div style="margin-top: 28px; display: grid;[^"]*">[\s\S]*?(?=<\/section>)/,
+              products.docs.length
+                ? catalogCardGrid
+                : '<p class="dc-home-empty">No parts are listed in this category yet. <a href="/rfq">Ask for a quote</a></p>',
+            ),
         )
         out = out.replace(
           /href="Product.dc.html"([^>]*>)\[000\/00000\] — ([^<]+)/g,
@@ -374,7 +414,7 @@ export function boardRoute(name: BoardName) {
               attrs +
               (product
                 ? escapeHtml(product.partNumber + ' — ' + title)
-                : '[000/00000] — ' + title)
+                : escapeHtml(title))
             )
           },
         )
@@ -494,10 +534,7 @@ export function boardRoute(name: BoardName) {
             )
           },
         )
-        return out.replace(
-          '<!-- 8. Machines -->',
-          '<p class="dc-home-empty" hidden>No featured parts in this category. <a href="/products">View the full catalog</a></p><!-- 8. Machines -->',
-        )
+        return out
       }
     } else if (name === 'Archive') {
       const category = identifier
@@ -775,6 +812,7 @@ export function boardRoute(name: BoardName) {
       ].slice(0, 4)
       const photos =
         product.images?.flatMap((item) => mediaUrl(item.image) || []) || []
+      productTitleImage = photos[0]
       const ref = product.crossReferenceNumbers?.[0]?.number || '—'
       transform = (source) => {
         let out = source
@@ -809,7 +847,47 @@ export function boardRoute(name: BoardName) {
           .replace('[X.X kg]', escapeHtml(product.weight || '—'))
           .replace('[L × W × H mm]', escapeHtml(product.dimensions || '—'))
           .replace('[Country]', '—')
-          .replace('[Warranty terms]', '—')
+          .replace('[Warranty terms]', 'Confirm with the parts desk')
+          .replace(
+            /(<\/table>)/,
+            (_, table: string) =>
+              table +
+              (product.shipping
+                ? '<h3>Shipping and packing</h3><p>' +
+                  escapeHtml(product.shipping) +
+                  '</p>'
+                : ''),
+          )
+          .replace(
+            '</tbody>',
+            () =>
+              [
+                ...(product.specifications || []).filter(
+                  ({ label, value }) => label && value,
+                ),
+                ...(product.material
+                  ? [{ label: 'Material', value: product.material }]
+                  : []),
+                ...(product.moq
+                  ? [{ label: 'Minimum order', value: String(product.moq) }]
+                  : []),
+              ]
+                .filter(
+                  ({ label }, index, rows) =>
+                    rows.findIndex(
+                      (row) => row.label.toLowerCase() === label.toLowerCase(),
+                    ) === index,
+                )
+                .map(
+                  ({ label, value }) =>
+                    '<tr><th scope="row">' +
+                    escapeHtml(label) +
+                    '</th><td>' +
+                    escapeHtml(value) +
+                    '</td></tr>',
+                )
+                .join('') + '</tbody>',
+          )
           .replace(
             /aria-live="polite"(?=[^>]*>{{qty}})/,
             'aria-live="polite" data-dc-qty',
@@ -842,7 +920,11 @@ export function boardRoute(name: BoardName) {
           .replaceAll('[000/00000]', escapeHtml(product.partNumber))
           .replace(
             /(<div data-picture-slot="contain"[^>]*>)Main product photo/,
-            '$1' + photo(photos[0], product.name),
+            (_, opening: string) =>
+              opening.replace(
+                '<div ',
+                '<div class="dc-product-detail-photo" ',
+              ) + photo(photos[0], product.name),
           )
           .replace(
             /<div data-picture-slot="contain"([^>]*?)>(Photo [123]|Part number close-up)<\/div>/g,
@@ -851,7 +933,7 @@ export function boardRoute(name: BoardName) {
                 ? Number(title.at(-1)) - 1
                 : 3
               return photos[i]
-                ? '<div data-picture-slot="contain"' +
+                ? '<div class="dc-product-detail-photo" data-picture-slot="contain"' +
                     attrs +
                     ' role="button" tabindex="0" aria-label="' +
                     title +
@@ -976,7 +1058,7 @@ export function boardRoute(name: BoardName) {
               )
               .replace(
                 /<div style="([^"]*)">(<img[^>]*dc-slot-image)/,
-                '<div data-picture-slot="contain" style="position:relative;$1">$2',
+                '<div class="dc-product-card-photo" data-picture-slot="contain" style="position:relative;$1">$2',
               )
           },
         )
@@ -1099,7 +1181,9 @@ export function boardRoute(name: BoardName) {
         })
       }
     } else if (name === 'Machines') {
-      const type = queryValue(query, 'type') || 'all'
+      const type =
+        machineTypes.find(([key]) => key === queryValue(query, 'type'))?.[0] ||
+        'all'
       const machines = footerMachines
       const kind = (title: string) =>
         /\bjs/i.test(title)
@@ -1117,14 +1201,43 @@ export function boardRoute(name: BoardName) {
         name: item.name,
         href: '/machines/' + item.slug,
         parts: [],
+        image:
+          mediaUrl(item.image) ||
+          (kind(item.name) === 'excavator'
+            ? '/images/excavator.webp'
+            : kind(item.name) === 'loader'
+              ? '/images/wheel-loader.webp'
+              : '/images/backhoe.webp'),
         typeLabel: machineLabels[kind(item.name)],
       }))
+      const matchingParts = filtered.length
+        ? (
+            await getProducts({
+              machine: filtered.map((item) => Number(item.id)),
+              limit: 16,
+            })
+          ).docs
+        : []
+      context.filterProducts = matchingParts.map((item) => card(item, settings))
       context.count = filtered.length
       transform = (source) =>
         source
           .replace(
             /(<sc-for list="{{machines}}"[\s\S]*?)href="Archive.dc.html"/,
             '$1href="{{m.href}}"',
+          )
+          .replace(
+            'Machine photo',
+            '<img class="dc-slot-image" loading="lazy" decoding="async" src="{{m.image}}" alt="{{m.name}}">',
+          )
+          .replace(/<span[^>]*>\[N\] parts<\/span>/, '')
+          .replace(
+            '</main>',
+            '<section class="dc-machine-parts"><h2>Compatible parts</h2>' +
+              (matchingParts.length
+                ? catalogCardGrid
+                : '<p>No compatible parts are listed for this machine type yet. <a href="/rfq">Ask the parts desk for a quote</a>.</p>') +
+              '</section></main>',
           )
           .replace(/<form(?=\s|>)/, '<form action="/rfq"')
           .replace('id="sn"', 'id="sn" name="serial" required maxlength="120"')
@@ -1157,6 +1270,7 @@ export function boardRoute(name: BoardName) {
       context.guides = matchingGuides.map((item) => ({
         title: item.name,
         excerpt: item.description,
+        image: mediaUrl(item.image) || '/images/part-3.webp',
         topicLabel: classify(item).toUpperCase(),
         href: '/resources/' + item.slug,
       }))
@@ -1172,6 +1286,13 @@ export function boardRoute(name: BoardName) {
           .replace(
             /(<sc-for list="{{guides}}"[\s\S]*?)href="Guides.dc.html"/,
             '$1href="{{g.href}}"',
+          )
+          .replace('Featured guide image', () =>
+            photo(mediaUrl(featured?.image) || '/images/part-3.webp', ''),
+          )
+          .replace(
+            /(<div style="aspect-ratio: 16 \/ 9;[^"]*">)Guide image/,
+            '$1<img class="dc-slot-image" loading="lazy" decoding="async" src="{{g.image}}" alt="">',
           )
           .replace(
             'How to Identify the Right JCB Ram Seal Kit',
@@ -1291,7 +1412,7 @@ export function boardRoute(name: BoardName) {
         : name === 'Rfq'
           ? '<a href="/contact">Contact Us</a>'
           : ''
-    const html = markup
+    const html = fillBoardContent(name, markup, settings, productTitleImage)
       .replace(
         /<nav aria-label="Main"/,
         '<nav class="dc-header-nav" aria-label="Main"',
@@ -1330,11 +1451,17 @@ export function boardRoute(name: BoardName) {
       )
       .replaceAll(
         '[info@ajtechparts.com]',
-        escapeHtml(settings.email || '[info@ajtechparts.com]'),
+        escapeHtml(
+          settings.email && !settings.email.endsWith('.example')
+            ? settings.email
+            : 'Use the contact form',
+        ),
       )
       .replaceAll(
         '[+00 000 0000000]',
-        escapeHtml(settings.phone || settings.whatsapp || '[+00 000 0000000]'),
+        escapeHtml(
+          settings.phone || settings.whatsapp || 'Contact the parts desk',
+        ),
       )
     return (
       <>

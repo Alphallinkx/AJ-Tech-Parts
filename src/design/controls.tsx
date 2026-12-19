@@ -12,12 +12,13 @@ type ProductInteraction = {
 }
 type Input = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 
-function changeQuery(changes: Record<string, string>) {
+function changeQuery(changes: Record<string, string>, anchor?: string) {
   const url = new URL(location.href)
   for (const [field, value] of Object.entries(changes)) {
     if (value) url.searchParams.set(field, value)
     else url.searchParams.delete(field)
   }
+  if (anchor) url.hash = anchor
   location.assign(url)
 }
 function selectTab(clicked: HTMLElement) {
@@ -261,28 +262,7 @@ export function BoardControls({
         const [, parameter, ...rest] = action.split(':')
         const value = rest.join(':')
         if (parameter === 'home') {
-          selectTab(control)
-          const pattern: Record<string, RegExp> = {
-            Hydraulics: /hydraulic/i,
-            'Seal Kits': /seal/i,
-            'Pins & Bushes': /pin|bush/i,
-            Cabin: /cabin/i,
-          }
-          const category =
-            pattern[value] || new RegExp(value.replace(/[^\w ]/g, ''), 'i')
-          let shown = 0
-          root
-            .querySelectorAll<HTMLElement>('[data-part-category]')
-            .forEach((card) => {
-              card.hidden =
-                value !== 'All' &&
-                !category.test(card.dataset.partCategory || '')
-              if (!card.hidden) shown++
-            })
-          const empty = root.querySelector<HTMLElement>(
-            '#products .dc-home-empty',
-          )
-          if (empty) empty.hidden = shown > 0
+          changeQuery({ home: value === 'all' ? '' : value }, 'products')
         } else if (parameter === 'inquiry') {
           inquiry = value
           selectTab(control)

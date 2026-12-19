@@ -631,12 +631,7 @@ p {
 .tile-image img,
 .editorial-photo img,
 .gallery-main img {
-  object-fit: cover;
-  transition: transform var(--duration-ui) var(--ease-out-expo);
-}
-.tile:hover img,
-.tile:focus-within img {
-  transform: scale(1.04);
+  object-fit: contain;
 }
 .tile-content {
   padding: 1.1rem 1.2rem 1.25rem;
@@ -715,7 +710,7 @@ p {
   aspect-ratio: 2;
 }
 .editorial-photo img {
-  object-fit: cover;
+  object-fit: contain;
 }
 .footer {
   background: var(--color-ink);
@@ -1013,15 +1008,12 @@ dialog::backdrop {
   display: block;
   border: 1px solid var(--light-line);
   position: relative;
-  aspect-ratio: 1.36;
+  aspect-ratio: 1;
   overflow: hidden;
   background: var(--color-white);
 }
 .gallery-main img {
   object-fit: contain;
-}
-.gallery-main:hover img {
-  transform: scale(1.09);
 }
 .thumbnails,
 .lightbox-controls {
@@ -1032,6 +1024,9 @@ dialog::backdrop {
 }
 .thumbnails button {
   border: 1px solid var(--light-line);
+}
+.thumbnails img {
+  object-fit: contain;
 }
 .thumbnails [aria-pressed='true'] {
   border-color: var(--color-red);
