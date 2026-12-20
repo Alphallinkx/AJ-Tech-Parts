@@ -229,6 +229,12 @@ const tabs = (items: string[][], selected: string, parameter: string) =>
     selected: key === selected,
     unselected: key !== selected,
     pick: 'query:' + parameter + ':' + key,
+    href:
+      parameter === 'home'
+        ? key === 'all'
+          ? '/#products'
+          : '/?home=' + encodeURIComponent(key) + '#products'
+        : undefined,
   }))
 function replaceSection(
   markup: string,
@@ -346,7 +352,7 @@ export function boardRoute(name: BoardName) {
           selected[2].some((slug) => slug === category.slug),
         )
         .map((category) => category.id)
-      const [products, guides] = await Promise.all([
+      const [products, guides, allProducts] = await Promise.all([
         selected[0] === 'all' || categoryIds.length
           ? getProducts({
               category: categoryIds,
@@ -354,7 +360,15 @@ export function boardRoute(name: BoardName) {
             })
           : { docs: [] },
         getEntries('guides'),
+        getProducts({ limit: 200 }),
       ])
+      const categoryCounts = new Map<string | number, number>()
+      for (const item of allProducts.docs) {
+        const cid =
+          typeof item.category === 'object' ? item.category?.id : item.category
+        if (cid !== undefined)
+          categoryCounts.set(cid, (categoryCounts.get(cid) || 0) + 1)
+      }
       const machines = footerMachines
       const categories = footerCategories
       context.tabs = tabs(
@@ -375,12 +389,17 @@ export function boardRoute(name: BoardName) {
           '<!-- 7. Fast-moving parts -->',
           '<!-- 8. Machines -->',
           (part) =>
-            part.replace(
-              /<div style="margin-top: 28px; display: grid;[^"]*">[\s\S]*?(?=<\/section>)/,
-              products.docs.length
-                ? catalogCardGrid
-                : '<p class="dc-home-empty">No parts are listed in this category yet. <a href="/rfq">Ask for a quote</a></p>',
-            ),
+            part
+              .replace(
+                /<button type="button" role="tab"([^>]*)>\{\{t\.label\}\}<\/button>/g,
+                '<a href="{{t.href}}" role="tab"$1>{{t.label}}</a>',
+              )
+              .replace(
+                /<div style="margin-top: 28px; display: grid;[^"]*">[\s\S]*?(?=<\/section>)/,
+                products.docs.length
+                  ? catalogCardGrid
+                  : '<p class="dc-home-empty">No parts are listed in this category yet. <a href="/rfq">Ask for a quote</a></p>',
+              ),
         )
         out = out.replace(
           /href="Product.dc.html"([^>]*>)\[000\/00000\] — ([^<]+)/g,
@@ -444,12 +463,19 @@ export function boardRoute(name: BoardName) {
                 const match = aliases.find(([pattern]) => pattern.test(label))
                 const selected =
                   match && categories.find((item) => item.slug === match[1])
+                const count = selected
+                  ? categoryCounts.get(selected.id) || 0
+                  : 0
+                const updatedLabel = label.replace(
+                  '[N] parts',
+                  count + (count === 1 ? ' part' : ' parts'),
+                )
                 return selected
                   ? 'href="/parts/' +
                       escapeHtml(selected.slug) +
                       '"' +
                       attrs +
-                      label +
+                      updatedLabel +
                       end
                   : full
               },
@@ -708,7 +734,10 @@ export function boardRoute(name: BoardName) {
               ),
           )
           .replace('[N] products', products.totalDocs + ' products')
-          .replace('of <b>[N]</b>', 'of <b>' + products.totalDocs + '</b>')
+          .replace(
+            /of <b[^>]*>\[N\]<\/b>/,
+            'of <b style="color: #0E1013">' + products.totalDocs + '</b>',
+          )
           .replace(
             '1–12',
             products.docs.length
@@ -1164,13 +1193,18 @@ export function boardRoute(name: BoardName) {
                   '>JCB Genuine</span>',
                   '>' + escapeHtml(brand.name) + '</span>',
                 )
-                .replace('Brand logo', () =>
-                  mediaUrl(brand.logo || brand.image)
-                    ? photo(mediaUrl(brand.logo || brand.image), brand.name)
+                .replace('Brand logo', () => {
+                  const logoUrl =
+                    mediaUrl(brand.logo || brand.image) ||
+                    (['jcb', 'cat', 'case', 'komatsu'].includes(brand.slug)
+                      ? '/images/logo-' + brand.slug + '.webp'
+                      : undefined)
+                  return logoUrl
+                    ? photo(logoUrl, brand.name)
                     : '<strong class="dc-brand-name">' +
                       escapeHtml(brand.name) +
-                      '</strong>',
-                )
+                      '</strong>'
+                })
                 .replace(
                   '[N] parts',
                   counts[i].totalDocs +

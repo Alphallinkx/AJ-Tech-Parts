@@ -629,8 +629,11 @@ p {
   inset: 0;
 }
 .tile-image img,
-.editorial-photo img,
 .gallery-main img {
+  object-fit: cover;
+  object-position: center;
+}
+.editorial-photo img {
   object-fit: contain;
 }
 .tile-content {

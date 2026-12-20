@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { useRouter } from 'next/navigation'
 import { submitInquiry, submitRFQ } from '@/lib/actions'
 import type { BoardName } from './templates'
 
@@ -76,6 +77,7 @@ export function BoardControls({
   product?: ProductInteraction
 }) {
   const container = useRef<HTMLDivElement>(null)
+  const router = useRouter()
   useEffect(() => {
     const root = container.current
     if (!root) return
@@ -262,7 +264,11 @@ export function BoardControls({
         const [, parameter, ...rest] = action.split(':')
         const value = rest.join(':')
         if (parameter === 'home') {
-          changeQuery({ home: value === 'all' ? '' : value }, 'products')
+          selectTab(control)
+          const url = new URL(location.href)
+          if (value && value !== 'all') url.searchParams.set('home', value)
+          else url.searchParams.delete('home')
+          router.push(url.pathname + url.search, { scroll: false })
         } else if (parameter === 'inquiry') {
           inquiry = value
           selectTab(control)
@@ -301,7 +307,22 @@ export function BoardControls({
         }
       } else if (action === 'submit' && control instanceof HTMLButtonElement)
         void send(control)
-      else if (action === 'reset') location.reload()
+      else if (action === 'menu' || action === 'menu-close') {
+        const header = root.querySelector('.dc-site-header')
+        if (header) {
+          const open =
+            action === 'menu-close'
+              ? false
+              : !header.classList.contains('is-menu-open')
+          header.classList.toggle('is-menu-open', open)
+          document.body.classList.toggle('dc-menu-locked', open)
+          root
+            .querySelector('.dc-menu-toggle')
+            ?.setAttribute('aria-expanded', String(open))
+        }
+      } else if (action === 'scroll-top') {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      } else if (action === 'reset') location.reload()
       else if (action === 'more')
         changeQuery({
           limit: String(
@@ -333,13 +354,88 @@ export function BoardControls({
     root.addEventListener('click', click)
     root.addEventListener('change', change)
     root.addEventListener('keydown', keydown)
+
+    const mobileBar = root.querySelector<HTMLElement>('.dc-mobile-bar')
+    const scrollTopBtn = root.querySelector<HTMLElement>('.dc-scroll-top')
+    const heroEl = root.querySelector<HTMLElement>('#top, .dc-title-bar')
+    const footerEl = root.querySelector<HTMLElement>('footer')
+    const updateMobileBar = () => {
+      const pastHero = heroEl
+        ? heroEl.getBoundingClientRect().bottom < 80
+        : window.scrollY > 240
+      const footerVisible = footerEl
+        ? footerEl.getBoundingClientRect().top < window.innerHeight
+        : false
+      mobileBar?.classList.toggle('is-visible', pastHero && !footerVisible)
+      scrollTopBtn?.classList.toggle('is-visible', pastHero)
+      root
+        .querySelector("footer a[aria-label='Chat on WhatsApp']")
+        ?.classList.toggle('dc-wa-hidden', pastHero && !footerVisible)
+    }
+    updateMobileBar()
+    window.addEventListener('scroll', updateMobileBar, { passive: true })
+
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
+    let observer: IntersectionObserver | undefined
+    if (!reducedMotion && 'IntersectionObserver' in window) {
+      const targets = [
+        ...root.querySelectorAll<HTMLElement>(
+          ':scope > div > section:not(#top):not(.dc-title-bar), :scope > div > main, :scope > div > section:not(#top) h2, article, .dc-system-card, .dc-subcat-card, footer',
+        ),
+      ]
+      const fold = window.innerHeight * 0.95
+      const pending = targets.filter((el) => el.getBoundingClientRect().top > fold)
+      pending.forEach((el, idx) => {
+        if (el.matches('article, .dc-system-card, .dc-subcat-card')) {
+          el.style.setProperty('--dc-delay', `${(idx % 4) * 65}ms`)
+        }
+        el.classList.add('dc-reveal')
+      })
+      const revealPassed = () => {
+        const limit = window.innerHeight * 1.05
+        for (const el of pending) {
+          if (el.classList.contains('dc-reveal-in')) continue
+          if (el.getBoundingClientRect().top < limit) {
+            el.classList.add('dc-reveal-in')
+            observer?.unobserve(el)
+          }
+        }
+      }
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue
+            entry.target.classList.add('dc-reveal-in')
+            observer?.unobserve(entry.target)
+          }
+        },
+        { threshold: 0.06, rootMargin: '0px 0px -20px 0px' },
+      )
+      for (const el of pending) observer.observe(el)
+      window.addEventListener('scroll', revealPassed, { passive: true })
+
+      return () => {
+        window.removeEventListener('scroll', updateMobileBar)
+        window.removeEventListener('scroll', revealPassed)
+        observer?.disconnect()
+        root.removeEventListener('click', click)
+        root.removeEventListener('change', change)
+        root.removeEventListener('keydown', keydown)
+        status.remove()
+      }
+    }
+
     return () => {
+      window.removeEventListener('scroll', updateMobileBar)
+      document.body.classList.remove('dc-menu-locked')
       root.removeEventListener('click', click)
       root.removeEventListener('change', change)
       root.removeEventListener('keydown', keydown)
       status.remove()
     }
-  }, [html, name, product])
+  }, [html, name, product, router])
   return (
     <div
       className="dc-surface"

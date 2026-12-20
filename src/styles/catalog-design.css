@@ -573,7 +573,8 @@ body {
   aspect-ratio: 1;
 }
 .product-tile .tile-picture img {
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center;
 }
 .product-tile .tile-corner {
   display: none;
@@ -916,7 +917,8 @@ body {
   overflow: hidden;
 }
 .exact-image img {
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center;
 }
 .exact-result h2 {
   margin: 0.55rem 0;

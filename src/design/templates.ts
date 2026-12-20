@@ -128,7 +128,21 @@ function render(nodes: Node[], context: Context): string {
             '$1<form class="dc-header-search" action="/search" method="get" role="search" aria-label="Search parts catalog">' +
               '<label class="sr" for="header-part-search">Search part number or name</label>' +
               '<input id="header-part-search" name="q" type="search" placeholder="Search part no. or name" maxlength="120" required>' +
-              '<button type="submit">Search</button></form>',
+              '<button type="submit">Search</button></form>' +
+              '<button type="button" class="dc-menu-toggle" aria-expanded="false" aria-label="Toggle navigation menu" data-dc-action="menu">' +
+              '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>' +
+              '</button>',
+          )
+          .replace(
+            '<nav aria-label="Main"',
+            '<div class="dc-nav-backdrop" data-dc-action="menu-close" aria-hidden="true"></div>' +
+              '<div class="dc-mobile-drawer">' +
+              '<div class="dc-mobile-drawer-head">' +
+              '<img src="/images/brand-dark.png" alt="AJ Tech Parts" style="height: 36px; width: auto; display: block">' +
+              '<button type="button" class="dc-drawer-close" aria-label="Close menu" data-dc-action="menu-close">' +
+              '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>' +
+              '</button></div>' +
+              '<nav class="dc-header-nav" aria-label="Main"',
           )
           .replace(
             'href="Rfq.dc.html"',
@@ -144,7 +158,7 @@ function render(nodes: Node[], context: Context): string {
               '<a href="/rfq"' +
               quoteCurrent +
               '>Request a Quote (RFQ)</a>' +
-              '</nav>$1',
+              '</nav></div>$1',
           )
       }
       if (name === 'Footer') {
@@ -163,6 +177,37 @@ function render(nodes: Node[], context: Context): string {
                 : full,
           )
           .replace('>Return Policy</a>', '>Returns inquiries</a>')
+          .replace(
+            'overflow: hidden">AJ TECH PARTS</div>',
+            'overflow: visible" class="dc-footer-wordmark">' +
+              [...'AJ TECH PARTS']
+                .map((ch, i) =>
+                  ch === ' '
+                    ? '<span class="dc-footer-space" aria-hidden="true"></span>'
+                    : '<span class="dc-footer-letter" style="--i:' +
+                      i +
+                      '">' +
+                      ch +
+                      '</span>',
+                )
+                .join('') +
+              '</div>',
+          )
+          .replace(
+            '</footer>',
+            '</footer>' +
+              '<div class="dc-mobile-bar" role="region" aria-label="Quick actions">' +
+              '<a href="/rfq" class="dc-mobile-bar-rfq">' +
+              '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>' +
+              'Submit RFQ</a>' +
+              '<a href="Contact.dc.html" class="dc-mobile-bar-wa">' +
+              '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"></path></svg>' +
+              'WhatsApp Quote</a>' +
+              '</div>' +
+              '<button type="button" class="dc-scroll-top" aria-label="Scroll to top" data-dc-action="scroll-top">' +
+              '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"></path></svg>' +
+              '</button>',
+          )
       }
       if (name === 'ProductCard') {
         const item = evaluate(node.attributes.item, context) as Context
@@ -170,7 +215,7 @@ function render(nodes: Node[], context: Context): string {
           ...context,
           item,
         })
-          .replace(
+          .replaceAll(
             'href="Product.dc.html"',
             'href="' + escapeHtml(item.href) + '"',
           )
@@ -217,7 +262,12 @@ export function boardMarkup(
     )
     .replace(
       /<div data-picture-slot[^>]*>Hero background: warehouse or JCB machine photo<\/div>/,
-      '<div class="dc-home-photo" aria-hidden="true"></div>',
+      '<div class="dc-home-photo dc-hero-slider" aria-hidden="true">' +
+        '<span class="dc-hero-slide dc-hero-slide-first"><img src="/images/hero-desktop.avif" alt="" fetchpriority="high" decoding="sync"></span>' +
+        '<span class="dc-hero-slide" style="background-image:url(\'/images/backhoe.webp\')"></span>' +
+        '<span class="dc-hero-slide" style="background-image:url(\'/images/excavator.webp\')"></span>' +
+        '<span class="dc-hero-slide" style="background-image:url(\'/images/wheel-loader.webp\')"></span>' +
+        '</div>',
     )
     .replace(/style="([^"]*)"/g, (_, value: string) => {
       const style = value

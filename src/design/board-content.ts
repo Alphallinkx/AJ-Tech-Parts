@@ -59,6 +59,10 @@ const copy = [
   ['Map screenshot', 'Ask the parts desk for directions before visiting.'],
   ['We accept:', 'Payment:'],
   ['e.g. JCB3DX[SERIAL]', 'Enter the serial number on the machine plate'],
+  [
+    "Drop each brand's logo into a tile and replace the name.",
+    'Genuine and OEM-grade replacement parts across leading earthmoving equipment brands.',
+  ],
 ] as const
 
 const images: Record<string, string> = {
@@ -67,10 +71,11 @@ const images: Record<string, string> = {
   'JCB JS200 photo': 'excavator.webp',
   'JCB 3CX photo': 'backhoe.webp',
   'JCB 432ZX photo': 'wheel-loader.webp',
+  'JCB Loadall photo': 'wheel-loader.webp',
   'Hydraulic parts photo': 'part-0.webp',
-  'Engine parts photo': 'part-2.webp',
+  'Engine parts photo': 'system-engine.webp',
   'Transmission parts photo': 'part-4.webp',
-  'Electrical parts photo': 'part-5.webp',
+  'Electrical parts photo': 'system-electrical.webp',
   'Warehouse / shop photo': 'warehouse.webp',
   'Warehouse wide photo': 'warehouse.webp',
   'Team / founder photo': 'warehouse.webp',
@@ -78,20 +83,25 @@ const images: Record<string, string> = {
   'Packing area': 'export-shipment.webp',
   'Packed export shipment photo': 'export-shipment.webp',
   'Map / shop front photo': 'warehouse.webp',
-  'Featured guide image': 'part-3.webp',
-  'Guide image': 'part-3.webp',
+  'Featured guide image': 'guide-seals.webp',
+  'Guide image': 'guide-filters.webp',
+  'Inspection desk': 'warehouse.webp',
+  'Shop counter': 'warehouse.webp',
+  'Team at work': 'warehouse.webp',
+  'Shop front': 'warehouse.webp',
 }
 
 const titleImages: Partial<Record<BoardName, string>> = {
-  Archive: '/images/part-0.webp',
-  Brands: '/images/warehouse.webp',
+  Archive: '/images/warehouse.webp',
+  Brands: '/images/hero-desktop.avif',
   Contact: '/images/warehouse.webp',
   Export: '/images/export-shipment.webp',
-  Guides: '/images/part-3.webp',
+  Facility: '/images/warehouse.webp',
+  Guides: '/images/guide-seals.webp',
   Machines: '/images/backhoe.webp',
-  Product: '/images/part-0.webp',
+  Product: '/images/hero-desktop.avif',
   Rfq: '/images/warehouse.webp',
-  Search: '/images/part-2.webp',
+  Search: '/images/system-engine.webp',
 }
 
 export function fillBoardContent(
@@ -161,10 +171,6 @@ export function fillBoardContent(
       : 'Contact us to confirm opening hours'
   return html
     .replace(/<span[^>]*>(?:Bank Transfer|Cash)<\/span>/g, '')
-    .replace(
-      /<div data-picture-slot[^>]*>(?:Inspection desk|Shop counter|Team at work|Shop front|JCB Loadall photo)<\/div>/g,
-      '',
-    )
     .replace(/(?:Mon–Sat · )?\[9:00–19:00\]|\[9:00 – 19:00\]/g, () =>
       escapeHtml(hours),
     )

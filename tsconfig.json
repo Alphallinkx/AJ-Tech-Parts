@@ -74,7 +74,9 @@
     ".next-home-product-layout/types/**/*.ts",
     ".next-home-product-layout/dev/types/**/*.ts",
     ".next-home-product-layout-fixed/types/**/*.ts",
-    ".next-home-product-layout-fixed/dev/types/**/*.ts"
+    ".next-home-product-layout-fixed/dev/types/**/*.ts",
+    ".next-verify/types/**/*.ts",
+    ".next-verify/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Metadata } from 'next'
 import localFont from 'next/font/local'
+import { Preloader } from '@/components/preloader'
 import { siteUrl } from '@/lib/payload'
 import '@/design/design.css'
 
@@ -40,7 +41,10 @@ export default function BoardLayout({ children }: { children: ReactNode }) {
       lang="en"
       className={[jakarta.variable, inter.variable, mono.variable].join(' ')}
     >
-      <body>{children}</body>
+      <body>
+        <Preloader />
+        {children}
+      </body>
     </html>
   )
 }

@@ -22,6 +22,7 @@ export const demoBrands = ['JCB', 'CAT', 'Case', 'Komatsu'].map((name, i) => ({
   id: i + 1,
   name,
   slug: slug(name),
+  logo: `/images/logo-${slug(name)}.webp`,
   description: `Find replacement parts for ${name} equipment by model and part number.`,
 }))
 export const demoMachines = [
@@ -128,33 +129,139 @@ const parts = [
   ['Steering Column Switch', '701/80145'],
 ]
 
-export const demoProducts = parts.map(([name, partNumber], i) => ({
-  id: i + 1,
-  name,
-  slug: slug(name),
-  partNumber,
-  partNumberSearch: normalizePart(partNumber),
-  category: demoCategories[i],
-  brands: [demoBrands[0]],
-  compatibleMachines: [demoMachines[i % 6], demoMachines[(i + 1) % 6]],
-  images: [{ image: `/images/part-${i < 6 ? i : i % 6}.webp` }],
-  shortDescription: `Replacement ${name.toLowerCase()} for compatible earthmoving equipment. Send your machine serial number to confirm fitment.`,
-  specifications: [
-    { label: 'Part reference', value: partNumber },
-    { label: 'Minimum order', value: '1 unit' },
-  ],
-  condition: 'Aftermarket',
-  availability: 'On request',
-  moq: 1,
-  featured: i < 6,
-  fastMoving: i < 5,
-}))
+const extraParts: [string, string, string, number][] = [
+  // Hydraulics (7 more -> 8 total)
+  ['Main Control Valve Spool', '25/222650', 'hydraulic-pump-drive', 0],
+  ['Hydraulic Pump Drive Coupling', '20/925580', 'hydraulic-pump-drive', 5],
+  ['Steering Orbitrol Unit', '35/410900', 'hydraulic-pump-drive', 0],
+  ['Auxiliary Relief Valve', '25/220804', 'hydraulic-pump-drive', 0],
+  ['Loader Control Valve Block', '25/222901', 'hydraulic-pump-drive', 0],
+  ['Hydraulic Pump Shaft Seal', '20/902901', 'hydraulic-pump-drive', 3],
+  ['Priority Flow Divider Valve', '25/619200', 'hydraulic-pump-drive', 0],
+
+  // Seal Kits (7 more -> 8 total)
+  ['Boom Ram Seal Kit', '991/00102', 'seals-seal-kits', 3],
+  ['Dipper Cylinder Seal Kit', '991/00122', 'seals-seal-kits', 3],
+  ['Bucket Ram Seal Kit', '991/00145', 'seals-seal-kits', 3],
+  ['Stabilizer Leg Seal Kit', '991/00156', 'seals-seal-kits', 3],
+  ['Swing Ram Seal Kit', '991/20023', 'seals-seal-kits', 3],
+  ['Steering Cylinder Seal Kit', '991/00098', 'seals-seal-kits', 3],
+  ['Loader Lift Ram Seal Kit', '991/00100', 'seals-seal-kits', 3],
+
+  // Engine (6 more -> 8 total)
+  ['Fuel Lift Pump', '320/07040', 'engine-parts', 0],
+  ['Thermostat Housing Kit', '320/04558', 'engine-parts', 5],
+  ['Turbocharger Assembly', '320/06047', 'engine-parts', 0],
+  ['Cylinder Head Gasket', '320/02612', 'gaskets', 3],
+  ['Rocker Cover Gasket', '320/07524', 'gaskets', 3],
+  ['Fan Drive Belt Tensioner', '320/08564', 'engine-parts', 5],
+
+  // Transmission (7 more -> 8 total)
+  ['Shuttle Reverser Pack', '445/12302', 'transmission-gear-parts', 5],
+  ['Transmission Charge Pump', '20/925341', 'transmission-pumps', 0],
+  ['Torque Converter Assembly', '04/500221', 'torque-converter', 0],
+  ['Synchromesh Clutch Hub', '445/03018', 'transmission-gear-parts', 5],
+  ['Forward Clutch Plate Set', '445/03205', 'transmission-gear-parts', 5],
+  ['Transmission Input Shaft', '445/30014', 'transmission-gear-parts', 4],
+  ['Countershaft Gear Kit', '445/10607', 'transmission-gear-parts', 5],
+
+  // Filters (7 more -> 8 total)
+  ['Hydraulic Return Filter', '32/925346', 'filters', 2],
+  ['Primary Air Filter Element', '32/915802', 'filters', 2],
+  ['Secondary Air Filter', '32/915801', 'filters', 2],
+  ['Fuel Water Separator Filter', '32/925915', 'filters', 2],
+  ['Transmission Oil Filter', '581/18063', 'filters', 2],
+  ['Cab Fresh Air Filter', '332/A9113', 'filters', 2],
+  ['Hydraulic Suction Strainer', '32/903601', 'filters', 2],
+
+  // Electrical (4 more -> 8 total)
+  ['Starter Motor 12V', '714/40159', 'electrical', 0],
+  ['Alternator 95A Assembly', '714/40153', 'electrical', 0],
+  ['Forward Reverse Column Switch', '701/80298', 'column-switches', 1],
+  ['Front Headlight Assembly', '700/50192', 'lights-lenses', 5],
+
+  // Pins & Bushes (6 more -> 8 total)
+  ['Kingpost Pivot Pin', '811/90475', 'pins', 4],
+  ['Dipper Arm Main Pin', '811/80005', 'pins', 4],
+  ['Bucket Tipping Link Pin', '811/50368', 'pins', 4],
+  ['Boom Foot Bush', '808/00385', 'bushes-bearing-liners', 5],
+  ['Carriage Swing Bush', '808/00176', 'bushes-bearing-liners', 5],
+  ['Loader Arm Pivot Bush', '809/00125', 'bushes-bearing-liners', 5],
+
+  // Hoses (7 more -> 8 total)
+  ['Boom Lift Cylinder Hose', '612/14300', 'hoses', 1],
+  ['Dipper Ram Feed Hose', '612/17500', 'hoses', 1],
+  ['Bucket Crowd Hose', '612/20600', 'hoses', 1],
+  ['Steering Pressure Hose', '612/13200', 'hoses', 1],
+  ['Transmission Cooler Hose', '612/09100', 'hoses', 1],
+  ['Auxiliary Hammer Pipe Hose', '613/41800', 'hoses', 1],
+  ['Pump Suction Hose', '612/03400', 'hoses', 1],
+
+  // Cabin (7 more -> 8 total)
+  ['Front Windscreen Glass', '827/80214', 'cabin-parts', 3],
+  ['Rear Cab Window Glass', '827/80220', 'cabin-parts', 3],
+  ['Cab Door Gas Strut', '123/06189', 'cabin-parts', 1],
+  ['Wiper Motor Assembly', '714/40293', 'cabin-parts', 0],
+  ['Cab Door Outer Handle', '123/07441', 'cabin-parts', 4],
+  ['Cab Roof Beacon Bracket', '123/08210', 'cabin-parts', 4],
+  ['Operator Seat Cushion Kit', '331/31246', 'cabin-parts', 3],
+]
+
+const categoryBySlug = new Map(demoCategories.map((c) => [c.slug, c]))
+
+export const demoProducts = [
+  ...parts.map(([name, partNumber], i) => ({
+    id: i + 1,
+    name,
+    slug: slug(name),
+    partNumber,
+    partNumberSearch: normalizePart(partNumber),
+    category: demoCategories[i],
+    brands: [demoBrands[0]],
+    compatibleMachines: [demoMachines[i % 6], demoMachines[(i + 1) % 6]],
+    images: [{ image: `/images/part-${i < 6 ? i : i % 6}.webp` }],
+    shortDescription: `Replacement ${name.toLowerCase()} for compatible earthmoving equipment. Send your machine serial number to confirm fitment.`,
+    specifications: [
+      { label: 'Part reference', value: partNumber },
+      { label: 'Minimum order', value: '1 unit' },
+    ],
+    condition: 'Aftermarket',
+    availability: 'On request',
+    moq: 1,
+    featured: i < 6,
+    fastMoving: i < 5,
+  })),
+  ...extraParts.map(([name, partNumber, catSlug, imgIdx], idx) => {
+    const i = parts.length + idx
+    return {
+      id: i + 1,
+      name,
+      slug: slug(name),
+      partNumber,
+      partNumberSearch: normalizePart(partNumber),
+      category: categoryBySlug.get(catSlug) || demoCategories[0],
+      brands: [demoBrands[0]],
+      compatibleMachines: [demoMachines[i % 6], demoMachines[(i + 1) % 6]],
+      images: [{ image: `/images/part-${imgIdx}.webp` }],
+      shortDescription: `Replacement ${name.toLowerCase()} for compatible earthmoving equipment. Send your machine serial number to confirm fitment.`,
+      specifications: [
+        { label: 'Part reference', value: partNumber },
+        { label: 'Minimum order', value: '1 unit' },
+      ],
+      condition: 'Aftermarket',
+      availability: 'On request',
+      moq: 1,
+      featured: false,
+      fastMoving: false,
+    }
+  }),
+]
 
 export const demoSettings = {
   company: 'AJ Tech Parts',
   trustLine: 'EARTHMOVING SPARE PARTS • DOMESTIC & EXPORT SUPPLY',
-  whatsapp: '',
-  phone: '',
+  whatsapp: '+91 88001 02424',
+  phone: '+91 88001 02424',
   email: 'sales@ajtechparts.example',
   address: 'Address to be confirmed',
   hours: 'Business hours to be confirmed',
