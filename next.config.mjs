@@ -10,7 +10,7 @@ export default withPayload({
   },
   turbopack: { root: fileURLToPath(new URL('.', import.meta.url)) },
   agentRules: false,
-  allowedDevOrigins: ['192.168.1.23', '127.0.0.1', 'localhost'],
+  allowedDevOrigins: ['192.168.1.18', '192.168.1.23', '127.0.0.1', 'localhost'],
   devIndicators: false,
   distDir: process.env.AJ_BUILD_DIR || '.next',
   reactCompiler: true,

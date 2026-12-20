@@ -56,9 +56,12 @@ const copy = [
     'We help workshops, fleet operators and distributors identify service and repair parts. We can quote individual replacements and consolidate multi-line orders for domestic or export delivery.',
   ],
   ['Map / shop front photo', 'Contact the parts desk to plan a visit.'],
-  ['Map screenshot', 'Ask the parts desk for directions before visiting.'],
   ['We accept:', 'Payment:'],
   ['e.g. JCB3DX[SERIAL]', 'Enter the serial number on the machine plate'],
+  [
+    '[Founder story — how AJ Tech Parts started, who you serve and what makes you different. Two or three short paragraphs.]',
+    'AJ Tech Parts was founded to make sourcing reliable JCB spare parts straightforward for workshops, fleet operators, and international buyers — backed by accurate part-number matching and fast dispatch.',
+  ],
   [
     "Drop each brand's logo into a tile and replace the name.",
     'Genuine and OEM-grade replacement parts across leading earthmoving equipment brands.',
@@ -83,6 +86,7 @@ const images: Record<string, string> = {
   'Packing area': 'export-shipment.webp',
   'Packed export shipment photo': 'export-shipment.webp',
   'Map / shop front photo': 'warehouse.webp',
+  'Map screenshot': 'warehouse.webp',
   'Featured guide image': 'guide-seals.webp',
   'Guide image': 'guide-filters.webp',
   'Inspection desk': 'warehouse.webp',

@@ -13,14 +13,16 @@ type ProductInteraction = {
 }
 type Input = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 
-function changeQuery(changes: Record<string, string>, anchor?: string) {
+function changeQuery(
+  router: ReturnType<typeof useRouter>,
+  changes: Record<string, string>,
+) {
   const url = new URL(location.href)
   for (const [field, value] of Object.entries(changes)) {
     if (value) url.searchParams.set(field, value)
     else url.searchParams.delete(field)
   }
-  if (anchor) url.hash = anchor
-  location.assign(url)
+  router.push(url.pathname + url.search, { scroll: false })
 }
 function selectTab(clicked: HTMLElement) {
   const tablist = clicked.closest('[role="tablist"], fieldset')
@@ -255,6 +257,17 @@ export function BoardControls({
 
     function click(event: MouseEvent) {
       if (!root || !(event.target instanceof Element)) return
+      const filterLink = event.target.closest<HTMLAnchorElement>(
+        '.dc-catalog-shortcuts a, .dc-catalog-categories a, a.dc-filter-chip, a.dc-filter-clear, .dc-pagination a',
+      )
+      if (filterLink && !filterLink.hasAttribute('data-dc-action')) {
+        const href = filterLink.getAttribute('href')
+        if (href && href.startsWith('/')) {
+          event.preventDefault()
+          router.push(href, { scroll: false })
+          return
+        }
+      }
       const control = event.target.closest<HTMLElement>('[data-dc-action]')
       if (!control) return
       const action = control.dataset.dcAction || ''
@@ -265,14 +278,14 @@ export function BoardControls({
         const value = rest.join(':')
         if (parameter === 'home') {
           selectTab(control)
-          const url = new URL(location.href)
-          if (value && value !== 'all') url.searchParams.set('home', value)
-          else url.searchParams.delete('home')
-          router.push(url.pathname + url.search, { scroll: false })
+          changeQuery(router, { home: value === 'all' ? '' : value })
         } else if (parameter === 'inquiry') {
           inquiry = value
           selectTab(control)
-        } else changeQuery({ [parameter]: value === 'all' ? '' : value })
+        } else {
+          selectTab(control)
+          changeQuery(router, { [parameter]: value === 'all' ? '' : value })
+        }
       } else if (action.startsWith('model:')) {
         model = action.slice(6)
         selectTab(control)
@@ -324,12 +337,32 @@ export function BoardControls({
         window.scrollTo({ top: 0, behavior: 'smooth' })
       } else if (action === 'reset') location.reload()
       else if (action === 'more')
-        changeQuery({
+        changeQuery(router, {
           limit: String(
             (Number(new URLSearchParams(location.search).get('limit')) || 8) +
               8,
           ),
         })
+    }
+    function submitForm(event: SubmitEvent) {
+      const form = event.target
+      if (!(form instanceof HTMLFormElement)) return
+      if (form.id !== 'catalog-filters' && form.getAttribute('action') !== '/search')
+        return
+      event.preventDefault()
+      const params = new URLSearchParams()
+      const data = new FormData(form)
+      for (const [key, val] of data.entries()) {
+        if (typeof val === 'string' && val.trim()) params.append(key, val.trim())
+      }
+      const sortEl = root?.querySelector<HTMLSelectElement>('#sort')
+      if (form.id === 'catalog-filters' && sortEl?.value && !params.has('sort')) {
+        params.set('sort', sortEl.value)
+      }
+      const base = new URL(form.action || location.href, location.origin).pathname
+      router.push(base + (params.toString() ? '?' + params.toString() : ''), {
+        scroll: false,
+      })
     }
     function change(event: Event) {
       const input = event.target
@@ -337,9 +370,19 @@ export function BoardControls({
         input instanceof HTMLInputElement || input instanceof HTMLSelectElement
       ))
         return
-      if (input.id === 'sort') input.form?.requestSubmit()
+      if (input.id === 'sort') {
+        const form = input.form || root?.querySelector<HTMLFormElement>('#catalog-filters')
+        if (form) form.requestSubmit()
+        else changeQuery(router, { sort: input.value, page: '' })
+      } else if (
+        input instanceof HTMLInputElement &&
+        input.type === 'checkbox' &&
+        input.form?.id === 'catalog-filters'
+      ) {
+        input.form.requestSubmit()
+      }
       if (input.id === 'ss')
-        changeQuery({ sort: input.value, page: '', limit: '' })
+        changeQuery(router, { sort: input.value, page: '', limit: '' })
     }
     function keydown(event: KeyboardEvent) {
       if (
@@ -352,6 +395,7 @@ export function BoardControls({
       }
     }
     root.addEventListener('click', click)
+    root.addEventListener('submit', submitForm)
     root.addEventListener('change', change)
     root.addEventListener('keydown', keydown)
 
@@ -421,6 +465,7 @@ export function BoardControls({
         window.removeEventListener('scroll', revealPassed)
         observer?.disconnect()
         root.removeEventListener('click', click)
+        root.removeEventListener('submit', submitForm)
         root.removeEventListener('change', change)
         root.removeEventListener('keydown', keydown)
         status.remove()
@@ -431,6 +476,7 @@ export function BoardControls({
       window.removeEventListener('scroll', updateMobileBar)
       document.body.classList.remove('dc-menu-locked')
       root.removeEventListener('click', click)
+      root.removeEventListener('submit', submitForm)
       root.removeEventListener('change', change)
       root.removeEventListener('keydown', keydown)
       status.remove()

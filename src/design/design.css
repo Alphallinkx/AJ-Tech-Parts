@@ -220,7 +220,12 @@ body {
   flex-wrap: wrap;
   max-width: 1280px;
   margin: auto;
-  padding: 20px var(--dc-gutter);
+  padding: 80px var(--dc-gutter) 20px;
+}
+@media (max-width: 760px) {
+  .dc-catalog-shortcuts {
+    padding: 30px 20px 16px;
+  }
 }
 .dc-catalog-shortcuts a,
 .dc-filter-chip {
@@ -241,27 +246,60 @@ body {
   margin: 0;
   border: 1px solid #e4e5e8;
   border-radius: 16px;
-  padding: 12px 16px;
+  padding: 18px;
   font-size: 14px;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(14, 16, 19, 0.03);
 }
 .dc-filter-box legend,
 .dc-filter-box > label[for='fs'] {
+  float: left;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 0;
+  font-size: 12px;
   font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #0e1013;
+}
+.dc-filter-box legend + *,
+.dc-filter-box > label[for='fs'] + * {
+  clear: both;
 }
 .dc-filter-box label {
   display: flex;
   gap: 10px;
   align-items: center;
-  padding-block: 4px;
+  padding-block: 5px;
+  cursor: pointer;
+  color: #2a2d33;
+}
+.dc-filter-box label:hover {
+  color: #0e1013;
+}
+.dc-filter-box input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: #e3000f;
+  cursor: pointer;
 }
 .dc-catalog-categories {
-  max-height: 240px;
+  max-height: 300px;
   overflow-y: auto;
+  padding-right: 4px;
 }
 .dc-catalog-categories a {
   display: block;
-  padding: 7px 8px;
-  border-radius: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: #2a2d33;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.dc-catalog-categories a:hover {
+  background: #f4f5f7;
+  color: #0e1013;
 }
 #catalog-filters {
   display: grid;
@@ -696,11 +734,24 @@ body {
   object-position: center;
   opacity: 0.45;
 }
+.dc-surface .dc-title-light {
+  color: #ffffff !important;
+  background: #0e1013 !important;
+}
+.dc-surface .dc-title-light h1,
+.dc-surface .dc-title-light p,
+.dc-surface .dc-title-light nav span:last-child {
+  color: #ffffff !important;
+}
+.dc-surface .dc-title-light nav,
+.dc-surface .dc-title-light nav a {
+  color: #c9ccd2 !important;
+}
 .dc-surface .dc-title-light .dc-title-image {
-  background: #f6f6f7;
+  background: #0e1013;
 }
 .dc-surface .dc-title-light .dc-title-image img {
-  opacity: 0.22;
+  opacity: 0.45;
 }
 .dc-surface .dc-product-title {
   color: #fff;
@@ -1133,6 +1184,25 @@ body {
     color: #ffffff;
   }
 }
+.dc-export-regions-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 18px !important;
+}
+.dc-export-incoterms {
+  padding: 28px 0 0 !important;
+  margin: 0 !important;
+}
+@media (max-width: 960px) {
+  .dc-export-regions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 600px) {
+  .dc-export-regions-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
 .dc-footer-wordmark {
   display: flex;
   justify-content: center;
@@ -1243,7 +1313,11 @@ body {
   .dc-surface
     > div
     > :is(
-      section:not(#top):not(.dc-title-bar):not([style*='background:']),
+      section:not(#top):not(.dc-title-bar):not([style*='background:']):not(
+          [aria-label='Key figures']
+        ):not([aria-label='Search the parts catalog']):not(
+          [aria-label='Why customers buy from us']
+        ),
       main:not([style*='margin: -80px'])
     )
     + section:not(#top):not(.dc-title-bar):not([style*='background:']) {
@@ -1272,7 +1346,11 @@ body {
   .dc-surface
     > div
     > :is(
-      section:not(#top):not(.dc-title-bar):not([style*='background:']),
+      section:not(#top):not(.dc-title-bar):not([style*='background:']):not(
+          [aria-label='Key figures']
+        ):not([aria-label='Search the parts catalog']):not(
+          [aria-label='Why customers buy from us']
+        ),
       main:not([style*='margin: -80px'])
     )
     + section:not(#top):not(.dc-title-bar):not([style*='background:']) {

@@ -473,11 +473,25 @@ export async function search(
       machines: [] as Entry[],
       guides: [] as Entry[],
     }
-  const [products, categories, machines, guides] = await Promise.all([
+  const [direct, categories, machines, guides] = await Promise.all([
     getProducts({ q, limit, machine, sort }),
     q ? getEntries('categories', q) : [],
     q ? getEntries('machines', q) : [],
     q ? getEntries('guides', q) : [],
   ])
-  return { products: products.docs, categories, machines, guides }
+  let products = direct.docs
+  if (!products.length && categories.length) {
+    products = (
+      await getProducts({
+        category: categories.map((c) => c.id),
+        limit,
+        machine,
+        sort,
+      })
+    ).docs
+  } else if (!products.length && q && q.length > 3 && /s$/i.test(q)) {
+    products = (await getProducts({ q: q.slice(0, -1), limit, machine, sort }))
+      .docs
+  }
+  return { products, categories, machines, guides }
 }

@@ -1058,7 +1058,10 @@ export function boardRoute(name: BoardName) {
                 .join('') +
               '</select>',
           )
-          .replace('[N] results', total + ' results')
+          .replace(
+            '[N] results',
+            total + (total === 1 ? ' result' : ' results'),
+          )
         if (!q && !machine)
           out = out.replace('</form>', '</form><h1>Search Parts Catalog</h1>')
         out = replaceSection(
@@ -1375,8 +1378,12 @@ export function boardRoute(name: BoardName) {
             '<sc-for list="{{r.countries}}" as="c"><a class="dc-destination-link" href="{{c.href}}">{{c.name}}</a></sc-for><sc-if value="{{r.other}}"><a href="/contact">Ask about delivery options to your destination.</a></sc-if>',
           )
           .replace(
-            '<dc-import name="Footer"',
-            '<nav class="dc-related-service" aria-label="Shipping information"><a href="/export-process">Shipping &amp; Incoterms</a></nav><dc-import name="Footer"',
+            'style="margin-top: 28px; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px"',
+            'class="dc-export-regions-grid" style="margin-top: 32px"',
+          )
+          .replace(
+            /(<\/div>\s*<\/section>\s*<dc-import name="Footer")/,
+            '<nav class="dc-related-service dc-export-incoterms" aria-label="Shipping information"><a href="/export-process">Shipping &amp; Incoterms</a></nav>$1',
           )
     } else if (name === 'Rfq' || name === 'Contact') {
       context.showForm = true
